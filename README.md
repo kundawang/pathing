@@ -160,6 +160,30 @@ Some terminology hints:
 
 Note that it's possible to convert between the GridCoord and world positions via the `Grid` type API.
 
+## Hex tile grids (odd-r)
+
+The square-grid pathfinders above use four-directional adjacency and can't be applied to a hex tile map. For a pointy-top hex layout that uses the "odd-r" offset coordinates, the library provides a dedicated `HexAStar` pathfinder.
+
+It reuses the same `Grid` and `GridLayer` machinery, so the tile tags, terrain costs and blocked bits work exactly the same way. The only differences are the six-neighbor adjacency (with the diagonal offsets flipped for odd rows) and the result, which is returned as an ordered list of grid coordinates instead of a direction-delta `GridPath`.
+
+```go
+a := pathing.NewHexAStar(pathing.HexAStarConfig{
+    NumCols: uint(g.NumCols()),
+    NumRows: uint(g.NumRows()),
+})
+
+r := a.BuildPath(g, startPos, finishPos, normalLayer)
+
+// r.Path is a []GridCoord ordered from the start to the finish,
+// including both endpoints. r.Cost is the sum of the entered-tile
+// costs; r.Partial is set when the destination can't be reached.
+for _, c := range r.Path {
+    fmt.Println(c)
+}
+```
+
+Helper functions `HexNeighbor`, `GridCoord.HexMove` and `HexDistance` implement the odd-r geometry used by the search; `HexDirection` enumerates the six edges.
+
 ## Greedy BFS paths quality
 
 This library provides both greedy best-first search as well as A* algorithms.
