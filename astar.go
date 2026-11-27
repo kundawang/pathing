@@ -12,6 +12,10 @@ type AStar struct {
 	frontier *minheap[astarCoord]
 	costmap  *coordMap
 	pathmap  *coordMap
+
+	// kpaths is a lazily initialized workspace for BuildKPaths.
+	// BuildPath never touches it.
+	kpaths *kpathBuilder
 }
 
 type AStarConfig struct {
