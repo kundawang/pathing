@@ -188,6 +188,32 @@ This library worked well enough for me even without A*. You still may want to us
 
 In general, A* always build an optimal path and can handle cost-based pathfinding. Greedy BFS requires less memory and works faster.
 
+## Directed teleport edges
+
+Two map regions separated by a wall can still be connected by a one-way portal. The ordinary `BuildPath` only sees local four-neighbor cells, so it can't find a route that jumps through such a portal. `AStar.BuildRoute` extends the cost-based search with directed teleport edges:
+
+```go
+// A one-way portal: stand on the Entry cell to jump to the Exit cell.
+// The jump costs the Exit cell terrain cost plus the Fee.
+portals := []pathing.Teleport{
+    {Entry: leftPortal, Exit: rightPortal, Fee: 3},
+}
+
+result := astar.BuildRoute(grid, startPos, finishPos, layer, portals)
+if !result.Partial {
+    for result.Route.HasNext() {
+        segment := result.Route.Next()
+        if segment.Teleport {
+            // A directed jump from segment.From to segment.To.
+        } else {
+            // A regular GridPath of axial moves in segment.Path.
+        }
+    }
+}
+```
+
+Teleports are one-way and any number of them may be provided; they can also be chained. The search is a cost-based Dijkstra, so a portal whose exit is far away in geometric distance is never pruned - the cheapest combination of walks and jumps always wins. Invalid portals (out-of-bounds or blocked endpoints, entry equal to exit, negative fee) are silently ignored, and a zero-fee cycle never makes the search hang. Calling `BuildRoute` with no portals is equivalent to `BuildPath`, whose behavior is unchanged.
+
 ## Benchmarks & Performance
 
 See [_bench](_bench) folder to reproduce the results.

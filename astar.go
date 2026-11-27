@@ -12,6 +12,11 @@ type AStar struct {
 	frontier *minheap[astarCoord]
 	costmap  *coordMap
 	pathmap  *coordMap
+
+	// route holds the lazily-allocated working memory for BuildRoute.
+	// It is nil until the first BuildRoute call, so plain BuildPath users
+	// never pay for it.
+	route *routeWorkspace
 }
 
 type AStarConfig struct {
