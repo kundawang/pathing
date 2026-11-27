@@ -188,6 +188,33 @@ This library worked well enough for me even without A*. You still may want to us
 
 In general, A* always build an optimal path and can handle cost-based pathfinding. Greedy BFS requires less memory and works faster.
 
+## Risk-constrained pathfinding
+
+A regular A* compares a single movement cost. Sometimes the cheapest route is not the one you want: a stealth character may need to avoid the tiles watched by guards, even if it makes the route longer.
+
+`RiskAStar` finds a path with the lowest movement cost **under a hard risk budget**:
+
+```go
+// Every cell keeps its usual movement cost from the layer.
+// Additionally, a risk value is assigned to every cell.
+risk := pathing.NewRiskMap(g.NumCols(), g.NumRows())
+risk.SetRisk(pathing.GridCoord{X: 2, Y: 3}, 10) // Guarded cell.
+risk.SetRisk(pathing.GridCoord{X: 3, Y: 3}, 10)
+
+astar := pathing.NewRiskAStar(pathing.RiskAStarConfig{
+	NumCols: uint(g.NumCols()),
+	NumRows: uint(g.NumRows()),
+})
+
+// maxRisk is not a weight: the result risk never exceeds it.
+result := astar.BuildPath(g, from, to, l, risk.GetRisk, 15)
+fmt.Println(result.Cost, result.Risk, result.Partial)
+```
+
+The movement cost and the risk stay separate values, so the search finds the cheapest path among the ones that fit into the budget instead of trading one value for another with a weight factor. A cell can be reached by several non-dominated (cost, risk) states, and all of them are kept during the search.
+
+If the goal can't be reached within the budget, the result is partial and ends as close to the goal as possible, just like `AStar` does for an unreachable goal.
+
 ## Benchmarks & Performance
 
 See [_bench](_bench) folder to reproduce the results.
