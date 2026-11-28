@@ -12,6 +12,11 @@ type AStar struct {
 	frontier *minheap[astarCoord]
 	costmap  *coordMap
 	pathmap  *coordMap
+
+	// keys holds the lazily-allocated working memory for BuildKeyPath.
+	// It is nil until the first BuildKeyPath call, so the regular
+	// BuildPath users never pay for it.
+	keys *keyPathWorkspace
 }
 
 type AStarConfig struct {

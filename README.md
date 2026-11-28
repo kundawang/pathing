@@ -160,6 +160,45 @@ Some terminology hints:
 
 Note that it's possible to convert between the GridCoord and world positions via the `Grid` type API.
 
+## Keys and doors
+
+`AStar.BuildPath` only knows about tile costs: it can't model a locked door
+that requires a key first. A search that remembers just the visited
+coordinates would also reject a route that has to come back for a key,
+because it treats a revisited cell as a loop.
+
+`AStar.BuildKeyPath` handles this by extending the search state with the
+currently collected keys. Every `(cell, keys)` pair is a separate state,
+so the same cell can be visited again after picking a key up.
+
+```go
+// The rules are kept separately, so the Grid is never modified.
+rules := pathing.NewKeyDoorRulesForGrid(g)
+rules.SetCellRule(pathing.GridCoord{X: 1, Y: 1}, pathing.KeyDoorRule{Key: 1})
+rules.SetCellDoor(pathing.GridCoord{X: 2, Y: 2}, 1)
+
+result := astar.BuildKeyPath(g, start, finish, layer, rules)
+switch result.Status {
+case pathing.KeyPathOK:
+	// result.Steps, result.Cost, result.Keys
+case pathing.KeyPathNoPath:
+	// the destination is unreachable, the key is missing, etc.
+}
+```
+
+The rules:
+
+* A key cell is always enterable; entering it picks the key up
+* A door cell is only enterable when its color key was already collected
+* Keys are not consumed, picking up the same color again is a no-op
+* Up to `pathing.MaxKeyColors` (8) distinct colors are supported
+* A door cell kept locked can be revisited after the key is found
+
+The result status is deterministic for the same query: an invalid start or
+finish, a blocked destination, an unreachable destination and a path that
+doesn't fit into a `GridPath` all have their own status values.
+The regular `BuildPath` behavior is not affected.
+
 ## Greedy BFS paths quality
 
 This library provides both greedy best-first search as well as A* algorithms.
